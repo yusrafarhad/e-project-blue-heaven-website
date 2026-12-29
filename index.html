@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0D47A1">
+  <meta name="description"
+    content="Explore beautiful beaches around the world with Blue Heaven. Discover destinations, compare beaches and save your favourites.">
+
+  <link rel="icon" type="image/jpeg" href="assets/blue-heaven-b-circle-white.png">
+  <link rel="apple-touch-icon" href="assets/blue-heaven-b-circle-white.png">
+
+  <title>BLUE HEAVEN | Beach Exploration Portal</title>
+
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
+    rel="stylesheet">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+
+  <script>
+    (function () {
+      var t = 'light';
+      try { t = localStorage.getItem('blueHeavenTheme') || 'light'; } catch (e) { }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.setAttribute('data-bs-theme', t);
+    })();
+  </script>
+
+  <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+  <!-- INTRO SPLASH: realistic shoreline (sand, text written in sand, wave washes it away) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+
+      <filter id="sandFilter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="7" result="grain" />
+        <feDiffuseLighting in="grain" surfaceScale="1.7" diffuseConstant="1.05" lighting-color="#fff0c6"
+          result="litGrain">
+          <feDistantLight azimuth="235" elevation="58" />
+        </feDiffuseLighting>
+        <feTurbulence type="fractalNoise" baseFrequency="0.005 0.03" numOctaves="2" seed="4" result="rip" />
+        <feDiffuseLighting in="rip" surfaceScale="6" diffuseConstant="1" lighting-color="#ffffff" result="litRip">
+          <feDistantLight azimuth="205" elevation="52" />
+        </feDiffuseLighting>
+        <feBlend in="litGrain" in2="litRip" mode="multiply" />
+      </filter>
+
+      <filter id="foamEdge" x="-5%" y="-60%" width="110%" height="220%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.05" numOctaves="3" seed="2" result="n">
+          <animate attributeName="baseFrequency" dur="5s" values="0.012 0.05;0.017 0.06;0.012 0.05"
+            repeatCount="indefinite" />
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="70" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+
+      <filter id="foamBubbles" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="2" seed="11" result="b">
+          <animate attributeName="baseFrequency" dur="4s" values="0.11;0.125;0.11" repeatCount="indefinite" />
+        </feTurbulence>
+        <feColorMatrix in="b" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  15 0 0 0 -8.3" />
+      </filter>
+
+      <filter id="caustics" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.02 0.032" numOctaves="3" seed="5">
+          <animate attributeName="baseFrequency" dur="7s" values="0.02 0.032;0.026 0.04;0.02 0.032"
+            repeatCount="indefinite" />
+        </feTurbulence>
+        <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  9 0 0 0 -5.0" />
+        <feGaussianBlur stdDeviation="2.2" />
+      </filter>
+
+      <linearGradient id="foamFade" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="150">
+        <stop offset="0" stop-color="#fff" stop-opacity=".98" />
+        <stop offset=".3" stop-color="#fff" stop-opacity=".8" />
+        <stop offset="1" stop-color="#fff" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="intro-splash" id="introSplash">
+    <div class="intro-stage" aria-hidden="true">
+      <svg class="intro-sand" width="100%" height="100%" focusable="false">
+        <rect width="100%" height="100%" filter="url(#sandFilter)" />
+      </svg>
+      <div class="intro-tint"></div>
+
+      <svg class="intro-star star-1" viewBox="-60 -60 120 120" focusable="false">
+        <path d="M0 -46 L11 -14 L45 -14 L18 6 L28 40 L0 20 L-28 40 L-18 6 L-45 -14 L-11 -14 Z" fill="#e2895a"
+          stroke="#e2895a" stroke-width="12" stroke-linejoin="round" />
+        <path d="M0 -34 V0 M-33 -10 L0 0 M33 -10 L0 0 M-20 30 L0 0 M20 30 L0 0" stroke="#f6c49a" stroke-width="4"
+          stroke-linecap="round" stroke-dasharray="1 9" />
+      </svg>
+      <svg class="intro-star star-2" viewBox="-60 -60 120 120" focusable="false">
+        <path d="M0 -46 L11 -14 L45 -14 L18 6 L28 40 L0 20 L-28 40 L-18 6 L-45 -14 L-11 -14 Z" fill="#e2895a"
+          stroke="#e2895a" stroke-width="12" stroke-linejoin="round" />
+        <path d="M0 -34 V0 M-33 -10 L0 0 M33 -10 L0 0 M-20 30 L0 0 M20 30 L0 0" stroke="#f6c49a" stroke-width="4"
+          stroke-linecap="round" stroke-dasharray="1 9" />
+      </svg>
+
+      <div class="intro-text">
+        <p class="intro-title" id="introTitle" data-text="BLUE HEAVEN"></p>
+        <p class="intro-tagline">LOST IN THE WAVES, FOUND IN PARADISE</p>
+      </div>
+
+      <div class="intro-wetsand"></div>
+
+      <div class="intro-water">
+        <div class="intro-wetfilm"></div>
+        <div class="intro-foam">
+          <svg viewBox="0 0 1440 150" preserveAspectRatio="none" focusable="false">
+            <path d="M0 70 C120 40 240 100 360 70 S600 40 720 70 S960 100 1080 70 S1320 40 1440 70 V150 H0 Z"
+              fill="url(#foamFade)" filter="url(#foamEdge)" />
+          </svg>
+        </div>
+        <div class="intro-bubbles"><svg width="100%" height="100%" focusable="false">
+            <rect width="100%" height="100%" filter="url(#foamBubbles)" />
+          </svg></div>
+        <div class="intro-glint"><svg width="100%" height="100%" focusable="false">
+            <rect width="100%" height="100%" filter="url(#caustics)" />
+          </svg></div>
+      </div>
+
+      <div class="intro-vignette"></div>
+    </div>
+    <button class="intro-skip" id="introSkip" type="button">Skip intro →</button>
+  </div>
+
+
+  <!--  NAVBAR -->
+  <nav class="navbar navbar-expand-lg navbar-dark fixed-top site-nav" aria-label="Main navigation">
+    <div class="container">
+      <a class="navbar-brand brand" href="#home">
+        <img loading="lazy" decoding="async" src="assets/blue-heaven-wave-white.png" alt="" class="brand-mark">
+        <h3>BLUE HEAVEN</h1>
+      </a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto align-items-lg-center">
+          <li class="nav-item"><a class="nav-link active" href="#home">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="#zones">Zones</a></li>
+          <li class="nav-item"><a class="nav-link" href="#gallery">Gallery</a></li>
+          <li class="nav-item"><a class="nav-link" href="#map">Site Map</a></li>
+          <li class="nav-item"><a class="nav-link" href="#travel">Flights &amp; Bus</a></li>
+          <li class="nav-item"><a class="nav-link" href="#feedback">Feedback</a></li>
+          <li class="nav-item"><a class="nav-link" href="#queries">Queries</a></li>
+          <li class="nav-item"><a class="nav-link" href="#about-details">About Us</a></li>
+          <li class="nav-item"><a class="nav-link" href="#contact">Contact Us</a></li>
+          <li class="nav-item ms-lg-2">
+            <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode">☾</button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HOME / HERO -->
+  <header id="home" class="hero-section">
+    <video class="hero-video" autoplay muted loop playsinline preload="none">
+      <source data-src="assets/herovideo.mp4" type="video/mp4">
+    </video>
+    <div class="hero-shade"></div>
+    <div class="container hero-content">
+      <div class="hero-copy">
+        <span class="eyebrow light-eyebrow">YOUR JOURNEY BEGINS HERE</span>
+        <h1>Lost in the Waves,<br><em>Found in Paradise.</em></h1>
+        <p>Discover breathtaking beaches, hidden coastlines and unforgettable moments. Let the ocean lead you to your
+          next escape.</p>
+
+      </div>
+    </div>
+    <div class="hero-tag">WORLD BEACH EXPLORATION PORTAL</div>
+    <a class="hero-scroll" href="#intro" aria-label="Scroll to discover">SCROLL TO DISCOVER <span>↓</span></a>
+  </header>
+
+  <!-- INTRO -->
+  <section id="intro" class="intro-section section-pad">
+    <div class="container">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-6">
+          <div class="photo-collage">
+            <img class="collage-main" src="assets/photocollage1.jpg" alt="Coastal village beside the sea"
+              loading="lazy">
+            <img class="collage-small" src="assets/photocollage2.jpg" alt="Turquoise tropical beach"
+              loading="lazy"><span class="leaf-doodle">✳</span>
+          </div>
+        </div>
+        <div class="col-lg-6 intro-copy">
+          <span class="eyebrow">WELCOME TO BLUE HEAVEN</span>
+          <h2>Discover the World<br>One Beach at a Time</h2>
+          <p>Every coastline has a story. Explore beautiful beaches around the world, discover their unique charm and
+            plan your next coastal escape with Blue Heaven.</p>
+          <a href="#about-details" class="btn btn-deep rounded-pill">About Us <span>→</span></a>
+        </div>
+      </div>
+      <div class="feature-row row g-4 mt-5">
+        <div class="col-6 col-lg-3 feature"><span class="feature-icon">✈</span>
+          <h3>Travel Inspiration</h3>
+          <p>Find places worth exploring.</p>
+        </div>
+        <div class="col-6 col-lg-3 feature"><span class="feature-icon">◇</span>
+          <h3>Safe Exploration</h3>
+          <p>Helpful travel information.</p>
+        </div>
+        <div class="col-6 col-lg-3 feature"><span class="feature-icon">♡</span>
+          <h3>Saved Favourites</h3>
+          <p>Keep your favourite shores close.</p>
+        </div>
+        <div class="col-6 col-lg-3 feature"><span class="feature-icon">⌖</span>
+          <h3>Explore Locations</h3>
+          <p>Discover coastlines worldwide.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURED DESTINATIONS -->
+  <section class="featured-section section-pad">
+    <div class="container">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-5"><span class="eyebrow">FEATURED DESTINATIONS</span>
+          <h2>Amazing Places<br>Around the World</h2>
+          <p>From peaceful tropical shores to dramatic coastal cliffs, explore handpicked destinations that bring
+            together beauty, relaxation and adventure.</p><a href="#zones" class="btn btn-deep rounded-pill">View All
+            Destinations <span>→</span></a>
+        </div>
+        <div class="col-lg-7">
+          <div class="featured-image-wrap"><img src="assets/east2.jpg" alt="Tropical island villas" loading="lazy">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ZONES / SEARCH / FAVOURITES / COMPARISON -->
+  <section id="zones" class="zones-section section-pad">
+    <div class="container">
+      <div class="section-heading text-center"><span class="eyebrow">EXPLORE BY REGION</span>
+        <h2>Find Your Perfect Shore</h2>
+        <p>Search, filter and discover <span id="totalBeaches">our</span> beautiful coastal destinations.</p>
+      </div>
+      <div class="beach-tools">
+        <label class="visually-hidden" for="beachSearch">Search beaches</label>
+        <div class="beach-search"><span aria-hidden="true">⌕</span><input id="beachSearch" type="search"
+            placeholder="Search beach, country or activity..." autocomplete="off"><button id="clearSearch" type="button"
+            aria-label="Clear search">×</button></div>
+        <button class="tool-button" id="showFavourites" type="button" aria-pressed="false">♡ My Favourites <span
+            id="favouriteCount">0</span></button>
+        <button class="tool-button" id="showCompare" type="button">⇄ Compare <span id="compareCount">0</span></button>
+      </div>
+      <div class="zone-filters" role="group" aria-label="Filter beaches by region">
+        <button class="zone-filter active" data-zone="All" type="button" aria-pressed="true">All </button>
+        <button class="zone-filter" data-zone="Asia" type="button" aria-pressed="false">Asia</button>
+        <button class="zone-filter" data-zone="Europe" type="button" aria-pressed="false">Europe</button>
+        <button class="zone-filter" data-zone="Americas" type="button" aria-pressed="false">Americas</button>
+        <button class="zone-filter" data-zone="Oceania" type="button" aria-pressed="false">Oceania</button>
+        <button class="zone-filter" data-zone="Indian Ocean" type="button" aria-pressed="false">Indian Ocean</button>
+      </div>
+      <div class="results-line">
+        <p id="resultsSummary" aria-live="polite">Loading beaches…</p><button id="resetBeachFilters" class="text-button"
+          type="button">Reset filters</button>
+      </div>
+      <div class="row g-4" id="beachCards" aria-live="polite"></div>
+      <div class="text-center mt-4"><button class="btn btn-deep rounded-pill px-4" id="showMoreBeaches"
+          type="button">Show More Beaches ↓</button></div>
+      <section class="favourites-panel" id="favouritesPanel" hidden aria-labelledby="favouritesTitle">
+        <div class="panel-heading">
+          <div><span class="eyebrow">YOUR PERSONAL COLLECTION</span>
+            <h3 id="favouritesTitle">My Favourite Beaches</h3>
+            <p>Your saved destinations are kept in this browser.</p>
+          </div><button class="icon-close" id="closeFavourites" type="button" aria-label="Close favourites">×</button>
+        </div>
+        <div id="favouritesList" class="favourites-list"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section id="gallery" class="gallery-section section-pad">
+    <div class="container">
+      <div class="gallery-feature">
+        <div class="gallery-feature-image"><img src="assets/gallerylarge.jpg"
+            alt="Green cliffs meeting a blue coastline" loading="lazy">
+          <div class="gallery-feature-caption"><span>BLUE HEAVEN JOURNAL</span>
+            <h2>Where the Land<br>Meets the Ocean</h2>
+            <p>Beautiful coastlines, quiet escapes and unforgettable views.</p>
+          </div>
+        </div>
+        <div class="gallery-feature-side"><span class="eyebrow">THE ART OF GETTING AWAY</span>
+          <h2>Explore the<br>Beauty of<br>Every Shore</h2>
+          <p>Step into a collection of coastal moments. From soft sandy beaches to green cliffside trails, find
+            inspiration for your next escape.</p>
+
+        </div>
+      </div>
+
+      <div class="gallery-preview-grid" id="galleryGrid">
+        <button class="gallery-preview-card" type="button" data-album="sea-sand">
+          <img src="assets/gallery1.jpg" alt="Turquoise sea and sandy beach" loading="lazy">
+          <span>01 / SEA &amp; SAND</span><strong>Find Your Shore</strong>
+        </button>
+
+        <button class="gallery-preview-card" type="button" data-album="coastal-escape">
+          <img src="assets/gallery2.jpg" alt="Golden sandy coastline" loading="lazy">
+          <span>02 / COASTAL ESCAPE</span><strong>Golden Shore</strong>
+        </button>
+
+        <button class="gallery-preview-card" type="button" data-album="coastal-views">
+          <img src="assets/gallery3.jpg" alt="Green coastal cliffs" loading="lazy">
+          <span>03 / COASTAL VIEWS</span><strong>Views to Remember</strong>
+        </button>
+
+        <button class="gallery-preview-card" type="button" data-album="island-life">
+          <img src="assets/gallery4.jpg" alt="Tropical island bay" loading="lazy">
+          <span>04 / ISLAND LIFE</span><strong>Island Blue</strong>
+        </button>
+
+        <button class="gallery-preview-card" type="button" data-album="open-sea">
+          <img src="assets/gallery5.jpg" alt="Ocean waves" loading="lazy">
+          <span>05 / OPEN SEA</span><strong>Ocean Rhythm</strong>
+        </button>
+
+        <button class="gallery-preview-card" type="button" data-album="coastal-towns">
+          <img src="assets/gallery6.jpg" alt="Mediterranean coastal village" loading="lazy">
+          <span>06 / COASTAL TOWNS</span><strong>Coastal Colours</strong>
+        </button>
+
+        <button class="gallery-preview-card" type="button" data-album="nature">
+          <img src="assets/gallery7.jpg" alt="Mountain landscape" loading="lazy">
+          <span>07 / NATURE</span><strong>Beyond the Horizon</strong>
+        </button>
+
+        <button class="gallery-preview-card" type="button" data-album="ocean-life">
+          <img src="assets/gallery8.jpg" alt="Blue sea foam and waves" loading="lazy">
+          <span>08 / OCEAN LIFE</span><strong>Soft Blue Waves</strong>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE MAP -->
+  <section id="map" class="map-section section-pad">
+    <div class="container">
+      <div class="map-intro"><span class="eyebrow">FIND YOUR WAY</span>
+        <h2>Explore the Coastal Map</h2>
+        <p>Choose a marker to discover a beach and open its details.</p>
+      </div>
+      <div class="interactive-map-wrap">
+        <div id="beachMap" role="application" aria-label="Interactive map showing beach locations"></div>
+        <p class="map-note">Map tiles and location markers are provided by OpenStreetMap and Leaflet. An internet
+          connection is required.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRAVEL -->
+  <section id="travel" class="travel-section section-pad">
+    <div class="container">
+      <div class="section-heading text-center"><span class="eyebrow">PLAN YOUR JOURNEY</span>
+        <h2>Getting There is Part of the Adventure</h2>
+        <p>Explore travel options to help plan your next beach escape.</p>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-6">
+          <div class="travel-card flight-card">
+            <div class="travel-icon">✈</div><span>TRAVEL BY AIR</span>
+            <h3>Flights to Your Escape</h3>
+            <p>Search flight routes for your selected destination.</p><a href="https://www.google.com/travel/flights"
+              target="_blank" rel="noopener noreferrer">Explore Flights ↗</a>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="travel-card bus-card">
+            <div class="travel-icon">▰</div><span>TRAVEL BY ROAD</span>
+            <h3>Bus &amp; Road Trips</h3>
+            <p>Use maps to plan a road journey towards the coast.</p><a href="https://www.google.com/maps"
+              target="_blank" rel="noopener noreferrer">Explore Routes ↗</a>
+          </div>
+        </div>
+      </div>
+      <p class="travel-note">These links open external travel search services. Blue Heaven does not sell tickets or
+        confirm bookings.</p>
+    </div>
+  </section>
+
+  <!-- FEEDBACK + QUERIES (demo forms save locally only) -->
+  <section class="forms-section section-pad">
+    <div class="container">
+      <div class="row g-5">
+        <div class="col-lg-6" id="feedback"><span class="eyebrow">YOUR VOICE MATTERS</span>
+          <h2>Share Your Feedback</h2>
+          <p>Tell us about your experience and help us make Blue Heaven better.</p>
+          <form class="site-form" id="feedbackForm"><label for="feedbackName">Your Name</label><input id="feedbackName"
+              name="name" type="text" placeholder="Enter your name" minlength="2" maxlength="60" required>
+            <label for="feedbackEmail">Email Address</label><input id="feedbackEmail" name="email" type="email"
+              placeholder="Enter your email" required>
+            <label for="feedbackRating">Your Rating</label><select id="feedbackRating" name="rating" required>
+              <option value="">Choose a rating</option>
+              <option>Excellent</option>
+              <option>Good</option>
+              <option>Average</option>
+              <option>Needs Improvement</option>
+            </select>
+            <label for="feedbackMessage">Feedback</label><textarea id="feedbackMessage" name="message" rows="4"
+              maxlength="1000" placeholder="Write your feedback..." required></textarea>
+            <button class="btn btn-deep rounded-pill" type="submit">Submit Feedback ↗</button>
+            <p class="form-message" id="feedbackMessageStatus" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="col-lg-6" id="queries"><span class="eyebrow">WE'RE HERE TO HELP</span>
+          <h2>Have a Question?</h2>
+          <p>Send us your query and keep a copy in this browser.</p>
+          <form class="site-form" id="queryForm"><label for="queryName">Your Name</label><input id="queryName"
+              name="name" type="text" placeholder="Enter your name" minlength="2" maxlength="60" required>
+            <label for="queryEmail">Email Address</label><input id="queryEmail" name="email" type="email"
+              placeholder="Enter your email" required>
+            <label for="querySubject">Subject</label><input id="querySubject" name="subject" type="text" maxlength="100"
+              placeholder="What is your query about?" required>
+            <label for="queryMessage">Your Query</label><textarea id="queryMessage" name="message" rows="4"
+              maxlength="1500" placeholder="Type your question..." required></textarea>
+            <button class="btn btn-deep rounded-pill" type="submit">Save Query ↗</button>
+            <p class="form-message" id="queryMessageStatus" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+      <p class="form-disclaimer">Demo notice: forms are saved only in your browser using local storage. They are not
+        emailed or sent to a server.</p>
+    </div>
+  </section>
+
+  <!-- ABOUT DETAILS -->
+  <section id="about-details" class="about-details section-pad">
+    <div class="container text-center"><span class="eyebrow">OUR PURPOSE</span>
+      <h2>About Blue Heaven</h2>
+      <p class="about-description">Blue Heaven is a beach exploration portal created to bring beautiful coastal
+        destinations closer to curious travellers. Our goal is to make discovering beaches simple, inspiring and
+        informative through region-wise listings, photographs, maps and travel resources.</p>
+      <div class="about-values row g-3">
+        <div class="col-md-4">
+          <div><b>01</b>
+            <h3>Our Mission</h3>
+            <p>To make beach discovery easy and enjoyable.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div><b>02</b>
+            <h3>Our Vision</h3>
+            <p>To inspire responsible exploration of coastlines.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div><b>03</b>
+            <h3>Our Promise</h3>
+            <p>To present helpful and accessible destination information.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact" class="contact-section section-pad">
+    <div class="container">
+      <div class="row g-5">
+        <div class="col-lg-5"><span class="eyebrow">GET IN TOUCH</span>
+          <h2>Let's Talk About<br>Your Next Escape</h2>
+          <p>Have a suggestion or need information? Contact the Blue Heaven project team.</p>
+        </div>
+        <div class="col-lg-7 contact-details">
+          <div><span>EMAIL ADDRESS</span><a href="mailto:info@blueheaven.com">info@blueheaven.com</a></div>
+          <div><span>OFFICE ADDRESS</span>
+            <p>Blue Heaven Project Office, Karachi, Pakistan</p>
+          </div>
+          <div><span>CONTACT NUMBER</span><a href="tel:+923182276053">+92 3182276053</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- footer -->
+  <footer class="site-footer">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+      <a class="footer-brand" href="#home">BLUE HEAVEN</a>
+
+      <div class="social-links">
+        <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer"
+          aria-label="Blue Heaven on Instagram">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
+          </svg>
+        </a>
+        <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer"
+          aria-label="Blue Heaven on Facebook">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z" />
+          </svg>
+        </a>
+      </div>
+
+      <p>© <span id="year"></span> Blue Heaven. Explore responsibly.</p>
+      <a href="#home" class="back-top">Back to top ↑</a>
+    </div>
+  </footer>
+
+  <!-- BEACH DETAILS MODAL -->
+  <div class="modal fade" id="beachModal" tabindex="-1" aria-labelledby="beachModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content beach-modal-content">
+        <div class="modal-header"><span class="eyebrow">BLUE HEAVEN DESTINATION GUIDE</span><button type="button"
+            class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body" id="beachModalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARISON PANEL -->
+  <div class="compare-backdrop" id="compareBackdrop" hidden></div>
+  <aside class="compare-drawer" id="compareDrawer" aria-labelledby="compareTitle" aria-hidden="true">
+    <div class="panel-heading">
+      <div><span class="eyebrow">MAKE A CHOICE</span>
+        <h3 id="compareTitle">Compare Beaches</h3>
+        <p>Select up to three beaches using the Compare boxes on the cards.</p>
+      </div><button class="icon-close" id="closeCompare" type="button" aria-label="Close comparison">×</button>
+    </div>
+    <div id="comparisonContent"></div>
+  </aside>
+
+  <!-- GALLERY LIGHTBOX -->
+  <div class="lightbox" id="galleryLightbox" role="dialog" aria-modal="true" aria-label="Gallery image viewer" hidden>
+    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Close image">×</button><button
+      class="lightbox-arrow previous" id="lightboxPrev" type="button" aria-label="Previous image">‹</button>
+    <figure><img loading="lazy" decoding="async" id="lightboxImage" src="" alt="">
+      <figcaption id="lightboxCaption"></figcaption>
+    </figure><button class="lightbox-arrow next" id="lightboxNext" type="button" aria-label="Next image">›</button>
+  </div>
+
+  <!-- LOCATION PERMISSION POPUP -->
+  <div class="modal fade" id="locationModal" tabindex="-1" aria-labelledby="locationTitle" aria-hidden="true"
+    data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content popup-card">
+        <div class="popup-icon">⌖</div>
+        <h3 id="locationTitle">Allow Location Access?</h3>
+        <p>Allow Blue Heaven to access your location to show your area on the map and find nearby beaches</p>
+        <div class="popup-actions">
+          <button type="button" class="btn btn-deep rounded-pill" id="locationAllow">Allow</button>
+          <button type="button" class="btn btn-outline-deep rounded-pill" id="locationDeny">Not Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- THANK YOU POPUP (feedback + query) -->
+  <div class="modal fade" id="thankYouModal" tabindex="-1" aria-labelledby="thankYouTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content popup-card">
+        <div class="popup-icon">✓</div>
+        <h3 id="thankYouTitle">Thank you!</h3>
+        <p id="thankYouText"></p>
+        <div class="popup-actions">
+          <button type="button" class="btn btn-deep rounded-pill" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button class="back-to-top" id="backToTop" type="button" aria-label="Back to top">↑</button>
+  <div class="toast-message" id="toastMessage" role="status" aria-live="polite"></div>
+
+  <!-- INTRO: decide (before first paint) whether to play the splash animation -->
+  <script>
+    (function () {
+      var d = document.documentElement;
+      // true  = intro har baar chalega (har refresh par)
+      // false = intro sirf ek baar chalega per browser tab/session
+      var EVERY_TIME = false;
+      try {
+        var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce || window.innerWidth < 576 || (!EVERY_TIME && sessionStorage.getItem('blueHeavenIntro'))) {
+          d.classList.add('skip-intro');
+        } else {
+          d.classList.add('intro-playing');
+          sessionStorage.setItem('blueHeavenIntro', '1');
+        }
+      } catch (e) { d.classList.add('intro-playing'); }
+    })();
+  </script>
+  <noscript>
+    <style>
+      .intro-splash {
+        display: none !important
+      }
+    </style>
+  </noscript>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script defer src="script.js"></script>
+
+</body>
+
+</html>
